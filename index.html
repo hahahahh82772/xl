@@ -10,27 +10,45 @@
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
         
         :root { --primary: #6366f1; --accent: #f43f5e; }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; color: #1e293b; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; color: #1e293b; -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+        
         .glass-morphism { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255, 255, 255, 0.4); }
         .tab-content { display: none; animation: fadeIn 0.4s ease-out forwards; }
         .tab-content.active { display: block; }
+        
         @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes logoPop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+        
+        .logo-animation { animation: logoPop 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
         .nav-item.active { color: var(--primary); }
         .timer-card { background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); }
+        
+        .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+        
+        .name-pop { animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; opacity: 0; transform: scale(0.6); }
+        @keyframes pop { to { opacity: 1; transform: scale(1); } }
+
         ::-webkit-scrollbar { width: 0px; }
+        
+        #gacha-overlay { display: none; cursor: pointer; }
+        #gacha-overlay.active { display: flex; animation: fadeIn 0.3s forwards; }
     </style>
 </head>
 <body class="pb-28">
 
     <!-- Header -->
-    <header class="sticky top-0 z-50 glass-morphism px-6 py-4 shadow-sm">
+    <header class="sticky top-0 z-40 glass-morphism px-6 py-4 shadow-sm">
         <div class="max-w-md mx-auto flex justify-between items-center">
-            <div>
-                <h1 class="text-xl font-extrabold tracking-tight text-indigo-600">INSIGHTFUL</h1>
-                <p id="current-date" class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Memuat...</p>
+            <div class="flex items-center gap-3">
+                <img src="https://files.catbox.moe/7lz7y8.jpg" alt="Logo INSIGHTFUL" class="w-10 h-10 rounded-full object-cover border-2 border-indigo-100 logo-animation shadow-md">
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight text-indigo-600">INSIGHTFUL</h1>
+                    <p id="current-date" class="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-left">Memuat...</p>
+                </div>
             </div>
             <div class="text-right">
-                <div id="digital-clock" class="text-xl font-extrabold text-slate-800 tracking-tighter tabular-nums">00:00:00</div>
+                <div id="digital-clock" class="text-xl font-extrabold text-slate-800 tracking-tighter tabular-nums text-right">00:00:00</div>
                 <div class="text-[9px] font-bold text-indigo-500 uppercase tracking-tighter">Waktu WITA</div>
             </div>
         </div>
@@ -38,73 +56,168 @@
 
     <main class="max-w-md mx-auto px-4 mt-6">
 
-        <!-- COUNTDOWN CARD -->
-        <div class="timer-card rounded-[2.5rem] p-6 text-white shadow-xl shadow-indigo-200 mb-8 relative overflow-hidden">
-            <div class="absolute top-0 right-0 p-4 opacity-10"><i class="fas fa-clock text-7xl rotate-12"></i></div>
+        <!-- KARTU TIMER -->
+        <div id="main-timer" class="timer-card rounded-[2.5rem] p-6 text-white shadow-xl shadow-indigo-200 mb-8 relative overflow-hidden">
+            <div class="absolute top-0 right-0 p-4 opacity-10"><i class="fas fa-bolt text-7xl rotate-12"></i></div>
             <div class="relative z-10">
-                <p id="countdown-label" class="text-indigo-100 text-[10px] font-bold uppercase tracking-widest mb-1">Status Sekolah</p>
-                <h2 id="countdown-timer" class="text-4xl font-extrabold mb-2 tracking-tighter tabular-nums">00:00:00</h2>
+                <p id="countdown-label" class="text-indigo-100 text-[10px] font-bold uppercase tracking-widest mb-1 text-left">Status Sekolah</p>
+                <h2 id="countdown-timer" class="text-4xl font-extrabold mb-2 tracking-tighter tabular-nums text-left">00:00:00</h2>
                 <div class="flex items-center gap-2 mt-4">
                     <div id="status-indicator" class="w-2 h-2 rounded-full bg-slate-300"></div>
-                    <p id="status-text" class="text-[11px] font-medium text-indigo-50 uppercase tracking-wider">Mencari Data...</p>
+                    <p id="status-text" class="text-[11px] font-medium text-indigo-50 uppercase tracking-wider">Mengecek WITA...</p>
                 </div>
             </div>
         </div>
 
         <!-- TAB: JADWAL -->
         <section id="tab-home" class="tab-content active">
-            <h3 class="text-lg font-extrabold mb-4 px-1">Jadwal Pelajaran <span class="text-indigo-500 text-xs ml-2 font-bold bg-indigo-50 px-2 py-1 rounded-lg">XI 10</span></h3>
+            <h3 class="text-lg font-extrabold mb-4 px-1 text-left">Jadwal Pelajaran XI 10</h3>
             <div id="schedule-container" class="grid grid-cols-1 gap-4"></div>
         </section>
 
         <!-- TAB: GACHA -->
         <section id="tab-gacha" class="tab-content">
-            <h3 class="text-lg font-extrabold mb-4 px-1">Gacha Kelompok 🎲</h3>
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-6">
+            <h3 class="text-lg font-extrabold mb-4 px-1 text-left text-indigo-600">Gacha Kelompok 🎲</h3>
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-6 text-left">
                 <div class="space-y-5">
-                    <div>
-                        <div class="flex justify-between items-center mb-3">
-                            <label class="text-xs font-bold text-slate-500 uppercase">Jumlah Kelompok</label>
-                            <span id="groupValue" class="text-indigo-600 font-extrabold">4</span>
-                        </div>
-                        <input type="range" id="groupRange" min="2" max="12" value="4" class="w-full h-1.5 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-indigo-600" oninput="updateRangeText(this.value)">
-                    </div>
-                    <div class="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                    <div class="flex items-center justify-between p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100">
                         <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-600"><i class="fas fa-venus-mars text-sm"></i></div>
-                            <div>
-                                <p class="text-xs font-bold text-slate-700 leading-tight">Balanced Gender</p>
-                                <p class="text-[9px] text-slate-400 uppercase font-bold tracking-tighter">L & P Adil</p>
-                            </div>
+                            <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white"><i class="fas fa-sliders text-xs"></i></div>
+                            <div><p class="text-xs font-bold text-slate-700 leading-tight">Mode Manual</p><p class="text-[9px] text-slate-400 uppercase font-bold tracking-tighter text-left">Atur Kuota Gender</p></div>
                         </div>
                         <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" id="balanceToggle" class="sr-only peer" checked>
+                            <input type="checkbox" id="manualModeToggle" class="sr-only peer" onchange="toggleManualInputs()">
                             <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2.5px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
                         </label>
                     </div>
-                    <button onclick="startGacha()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-4 rounded-2xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-3">
-                        <i class="fas fa-random"></i><span>Acak Sekarang</span>
+
+                    <div id="auto-controls">
+                        <div class="flex justify-between items-center mb-3"><label class="text-xs font-bold text-slate-500 uppercase">Jumlah Kelompok</label><span id="groupValue" class="text-indigo-600 font-extrabold">4</span></div>
+                        <input type="range" id="groupRange" min="2" max="12" value="4" class="w-full h-1.5 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-indigo-600" oninput="updateRangeText(this.value)">
+                    </div>
+
+                    <div id="manual-controls" class="hidden grid grid-cols-2 gap-4">
+                        <div><label class="text-[10px] font-bold text-slate-400 uppercase mb-1 block text-left">Laki-laki (L)</label><input type="number" id="manualL" value="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm font-bold outline-none"></div>
+                        <div><label class="text-[10px] font-bold text-slate-400 uppercase mb-1 block text-left">Perempuan (P)</label><input type="number" id="manualP" value="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm font-bold outline-none"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div id="balance-option" class="flex flex-col gap-2 p-3 bg-slate-50 rounded-2xl border border-slate-100 text-left">
+                            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Seimbang</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="balanceToggle" class="sr-only peer" checked>
+                                <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-indigo-600 transition-all after:content-[''] after:absolute after:top-[2.5px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+                            </label>
+                        </div>
+                        <div class="flex flex-col gap-2 p-3 bg-slate-50 rounded-2xl border border-slate-100 text-left">
+                            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest text-left">Animasi</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="animToggle" class="sr-only peer" checked>
+                                <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-pink-500 transition-all after:content-[''] after:absolute after:top-[2.5px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button onclick="handleGachaStart()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-4 rounded-2xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-3">
+                        <i class="fas fa-shuffle"></i><span>Kocok Kelompok!</span>
                     </button>
                 </div>
             </div>
+
+            <div id="gacha-search-container" class="hidden mb-4 space-y-3">
+                <div class="relative">
+                    <input type="text" id="gachaSearch" oninput="filterGachaResults()" placeholder="Cari nama anggota..." class="w-full bg-white border border-slate-200 rounded-2xl py-3 pl-10 pr-4 text-sm outline-none">
+                    <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 text-xs"></i>
+                </div>
+                <button onclick="copyAllGroups()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-2xl text-[10px] flex items-center justify-center gap-2 transition-all shadow-md">
+                    <i class="fab fa-whatsapp"></i> SALIN SEMUA (UNTUK WHATSAPP)
+                </button>
+            </div>
+
             <div id="resultsArea" class="space-y-4"></div>
         </section>
 
-        <!-- TAB: SISWA -->
+        <!-- TAB: ABSEN -->
         <section id="tab-list" class="tab-content">
-            <h3 class="text-lg font-extrabold mb-4 px-1">Presensi XI 10</h3>
-            <div class="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100">
+            <div class="flex justify-between items-center mb-4 px-1">
+                <h3 class="text-lg font-extrabold">Daftar Absen</h3>
+                <span id="student-count" class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">36 Siswa</span>
+            </div>
+            
+            <!-- Statistik Gender -->
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="bg-blue-50 border border-blue-100 p-4 rounded-3xl text-left">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="fas fa-mars text-blue-500 text-xs"></i>
+                        <span class="text-[10px] font-bold text-blue-400 uppercase">Laki-laki</span>
+                    </div>
+                    <p class="text-2xl font-black text-blue-600" id="stat-male">21</p>
+                </div>
+                <div class="bg-pink-50 border border-pink-100 p-4 rounded-3xl text-left">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="fas fa-venus text-pink-500 text-xs"></i>
+                        <span class="text-[10px] font-bold text-pink-400 uppercase">Perempuan</span>
+                    </div>
+                    <p class="text-2xl font-black text-pink-600" id="stat-female">15</p>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-3 mb-6">
+                <div class="relative">
+                    <input type="text" id="studentSearch" oninput="applyStudentFilters()" placeholder="Cari nama temen lo..." class="w-full bg-white border border-slate-200 rounded-2xl py-4 pl-12 pr-4 text-sm shadow-sm outline-none">
+                    <i class="fas fa-search absolute left-5 top-1/2 -translate-y-1/2 text-slate-300"></i>
+                </div>
+                <div class="flex gap-2">
+                    <select id="genderFilter" onchange="applyStudentFilters()" class="flex-1 bg-white border border-slate-200 rounded-xl py-2 px-3 text-[10px] font-bold uppercase text-slate-500 outline-none">
+                        <option value="ALL">Semua Gender</option>
+                        <option value="L">Laki-laki (L)</option>
+                        <option value="P">Perempuan (P)</option>
+                    </select>
+                    <select id="sortOrder" onchange="applyStudentFilters()" class="flex-1 bg-white border border-slate-200 rounded-xl py-2 px-3 text-[10px] font-bold uppercase text-slate-500 outline-none">
+                        <option value="ASC">Absen 1 - 36</option>
+                        <option value="DESC">Absen 36 - 1</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100 text-left">
                 <div id="student-list" class="divide-y divide-slate-50"></div>
             </div>
         </section>
 
     </main>
 
-    <!-- Nav -->
+    <!-- OVERLAY GACHA SHOW -->
+    <div id="gacha-overlay" onclick="safeSkipGroup()" class="fixed inset-0 z-[60] bg-slate-900/98 backdrop-blur-2xl flex-col items-center justify-center p-6 text-white text-center">
+        <div id="show-content" class="w-full max-w-sm">
+            <p id="show-group-name" class="text-indigo-400 font-black text-xl mb-2 uppercase tracking-[0.2em] shake">KELOMPOK 1</p>
+            <div id="show-members" class="space-y-4 min-h-[300px] flex flex-col justify-center"></div>
+            <div class="mt-12 flex flex-col gap-4">
+                <p class="text-[9px] font-bold text-white/30 uppercase tracking-[0.3em] mb-4">Tekan Layar Untuk Lanjut</p>
+                <p id="auto-next-label" class="text-[10px] text-white/20 font-bold uppercase tracking-widest italic animate-pulse">Lanjut otomatis dalam 5s...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="toast" class="fixed bottom-28 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-2xl transition-all opacity-0 pointer-events-none z-[100]">
+        Teks Berhasil Disalin!
+    </div>
+
+    <!-- Bottom Nav -->
     <nav class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-md glass-morphism rounded-[2rem] px-8 py-3 flex justify-between items-center shadow-2xl z-50 border border-white/50">
-        <button onclick="switchTab('home')" class="nav-item active flex flex-col items-center gap-1" id="nav-home"><i class="fas fa-calendar-day text-lg"></i><span class="text-[9px] font-bold uppercase">Jadwal</span></button>
-        <button onclick="switchTab('gacha')" class="nav-item text-slate-400 flex flex-col items-center gap-1" id="nav-gacha"><i class="fas fa-dice text-lg"></i><span class="text-[9px] font-bold uppercase">Gacha</span></button>
-        <button onclick="switchTab('list')" class="nav-item text-slate-400 flex flex-col items-center gap-1" id="nav-list"><i class="fas fa-user-group text-lg"></i><span class="text-[9px] font-bold uppercase">Siswa</span></button>
+        <button onclick="switchTab('home')" class="nav-item active flex flex-col items-center gap-1" id="nav-home">
+            <i class="fas fa-calendar-alt text-lg"></i>
+            <span class="text-[9px] font-bold uppercase">Jadwal</span>
+        </button>
+        <button onclick="switchTab('gacha')" class="nav-item text-slate-400 flex flex-col items-center gap-1" id="nav-gacha">
+            <i class="fas fa-dice text-lg"></i>
+            <span class="text-[9px] font-bold uppercase">Bagi kelompok</span>
+        </button>
+        <button onclick="switchTab('list')" class="nav-item text-slate-400 flex flex-col items-center gap-1" id="nav-list">
+            <i class="fas fa-address-book text-lg"></i>
+            <span class="text-[9px] font-bold uppercase">Absen</span>
+        </button>
     </nav>
 
     <script>
@@ -133,15 +246,20 @@
             1: { name: "SENIN", lessons: ["B. Indo", "Ekonomi", "B. Inggris"], break: "10:10", home: "13:10" },
             2: { name: "SELASA", lessons: ["Agama", "PJOK", "Ekonomi"], break: "10:10", home: "13:10" },
             3: { name: "RABU", lessons: ["PKN", "B. Arab", "Sejarah TL"], break: "10:10", home: "13:10" },
-            4: { name: "KAMIS", lessons: ["MTK", "B. Indo", "B. Arab", "Sejarah TL"], break: "10:10", home: "13:10" },
-            5: { name: "JUMAT", lessons: ["Sosiologi", "MTK"], break: "09:10", home: "11:10" },
+            4: { name: "KAMIS", lessons: ["B. Arab", "B. Indo", "Sejarah TL", "MTK"], break: "10:10", home: "13:10" },
+            5: { name: "JUMAT", lessons: ["MTK", "Sosiologi"], break: "09:10", home: "11:10" },
             6: { name: "SABTU", lessons: ["Seni Budaya", "PKWU", "Sosiologi", "Sejarah Indo"], break: null, home: "13:10" }
         };
+
+        let lastGeneratedGroups = [];
+        let currentShowIdx = 0;
+        let nextTimeout = null;
+        let isTransitioning = false;
 
         function getWitaTime() {
             const now = new Date();
             const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-            return new Date(utc + (3600000 * 8)); // UTC+8
+            return new Date(utc + (3600000 * 8));
         }
 
         function updateClock() {
@@ -149,9 +267,9 @@
             document.getElementById('digital-clock').innerText = wita.toLocaleTimeString('id-ID', {hour12: false});
             document.getElementById('current-date').innerText = wita.toLocaleDateString('id-ID', {weekday:'long', day:'numeric', month:'long', year:'numeric'}).toUpperCase();
             
-            const dayIdx = wita.getDay(); // 0=Minggu, 1=Senin...
-            const currentSec = (wita.getHours() * 3600) + (wita.getMinutes() * 60) + wita.getSeconds();
+            const dayIdx = wita.getDay();
             const rules = JADWAL_DATA[dayIdx];
+            const currentSec = (wita.getHours() * 3600) + (wita.getMinutes() * 60) + wita.getSeconds();
 
             const timerEl = document.getElementById('countdown-timer');
             const labelEl = document.getElementById('countdown-label');
@@ -161,97 +279,244 @@
             if (rules) {
                 const bSec = rules.break ? timeToSec(rules.break) : null;
                 const hSec = timeToSec(rules.home);
-                
                 indEl.className = "w-2 h-2 rounded-full bg-green-400 animate-pulse";
-                statusEl.innerText = `Belajar (${rules.name})`;
-
-                if (bSec && currentSec < bSec) {
-                    labelEl.innerText = "Istirahat Dalam";
-                    timerEl.innerText = formatSec(bSec - currentSec);
-                } else if (currentSec < hSec) {
-                    labelEl.innerText = "Jam Pulang Dalam";
-                    timerEl.innerText = formatSec(hSec - currentSec);
-                } else {
-                    labelEl.innerText = "Sekolah Selesai";
-                    timerEl.innerText = "BEBAS!";
-                    statusEl.innerText = "Waktu Pulang";
-                    indEl.className = "w-2 h-2 rounded-full bg-slate-300";
-                }
-            } else {
-                labelEl.innerText = "Hari Libur";
-                timerEl.innerText = "LIBUR!";
-                statusEl.innerText = "Selamat Berakhir Pekan";
-                indEl.className = "w-2 h-2 rounded-full bg-indigo-400";
-            }
+                statusEl.innerText = `Sedang Belajar (${rules.name})`;
+                if (bSec && currentSec < bSec) { labelEl.innerText = "Istirahat Dalam"; timerEl.innerText = formatSec(bSec - currentSec); }
+                else if (currentSec < hSec) { labelEl.innerText = "Pulang Dalam"; timerEl.innerText = formatSec(hSec - currentSec); }
+                else { labelEl.innerText = "Sekolah Selesai"; timerEl.innerText = "PULANG"; statusEl.innerText = "Sudah Pulang"; indEl.className = "w-2 h-2 rounded-full bg-slate-300"; }
+            } else { labelEl.innerText = "Hari Libur"; timerEl.innerText = "LIBUR!"; statusEl.innerText = "Weekend Ceria"; indEl.className = "w-2 h-2 rounded-full bg-indigo-400"; }
         }
 
         function timeToSec(t) { const [h, m] = t.split(':'); return (parseInt(h)*3600) + (parseInt(m)*60); }
-        function formatSec(s) { 
-            const hh = Math.floor(s/3600); const mm = Math.floor((s%3600)/60); const ss = s%60;
-            return `${hh.toString().padStart(2,'0')}:${mm.toString().padStart(2,'0')}:${ss.toString().padStart(2,'0')}`;
-        }
+        function formatSec(s) { const hh = Math.floor(s/3600); const mm = Math.floor((s%3600)/60); const ss = s%60; return `${hh.toString().padStart(2,'0')}:${mm.toString().padStart(2,'0')}:${ss.toString().padStart(2,'0')}`; }
 
         function switchTab(t) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.nav-item').forEach(el => { el.classList.remove('active', 'text-indigo-600'); el.classList.add('text-slate-400'); });
             document.getElementById(`tab-${t}`).classList.add('active');
-            const nav = document.getElementById(`nav-${t}`);
-            nav.classList.add('active', 'text-indigo-600'); nav.classList.remove('text-slate-400');
+            document.getElementById(`nav-${t}`).classList.add('active', 'text-indigo-600');
+            document.getElementById(`nav-${t}`).classList.remove('text-slate-400');
         }
 
-        function updateRangeText(v) { document.getElementById('groupValue').innerText = v; }
-        
-        async function startGacha() {
-            const area = document.getElementById('resultsArea');
-            const n = parseInt(document.getElementById('groupRange').value);
-            const bal = document.getElementById('balanceToggle').checked;
-            area.innerHTML = '<div class="py-10 text-center text-indigo-400 animate-spin"><i class="fas fa-dice text-3xl"></i></div>';
-            await new Promise(r => setTimeout(r, 600));
-            area.innerHTML = '';
-            
-            let g = Array.from({length: n}, () => []);
-            const shuffle = (a) => a.sort(() => Math.random() - 0.5);
-            if (bal) {
-                const L = shuffle(SISWA_DATA.filter(s => s.gender === 'L'));
-                const P = shuffle(SISWA_DATA.filter(s => s.gender === 'P'));
-                L.forEach((s, i) => g[i % n].push(s));
-                P.forEach((s, i) => g[(i + L.length) % n].push(s));
-            } else { shuffle([...SISWA_DATA]).forEach((s, i) => g[i % n].push(s)); }
+        // Filters Absen
+        function applyStudentFilters() {
+            const query = document.getElementById('studentSearch').value.toLowerCase();
+            const gender = document.getElementById('genderFilter').value;
+            const sort = document.getElementById('sortOrder').value;
 
-            g.forEach((m, i) => {
+            let filtered = SISWA_DATA.filter(s => {
+                const mSearch = s.name.toLowerCase().includes(query) || s.id.toString().includes(query);
+                const mGender = gender === 'ALL' || s.gender === gender;
+                return mSearch && mGender;
+            });
+
+            if (sort === 'DESC') filtered.sort((a,b) => b.id - a.id);
+            else filtered.sort((a,b) => a.id - b.id);
+
+            renderStudentList(filtered);
+            document.getElementById('student-count').innerText = `${filtered.length} Siswa`;
+        }
+
+        function toggleManualInputs() {
+            const isManual = document.getElementById('manualModeToggle').checked;
+            document.getElementById('auto-controls').classList.toggle('hidden', isManual);
+            document.getElementById('manual-controls').classList.toggle('hidden', !isManual);
+            document.getElementById('balance-option').classList.toggle('opacity-30', isManual);
+            document.getElementById('balance-option').classList.toggle('pointer-events-none', isManual);
+        }
+
+        function handleGachaStart() {
+            const isManual = document.getElementById('manualModeToggle').checked;
+            const anim = document.getElementById('animToggle').checked;
+            let groups = [];
+            const shuffle = (a) => a.sort(() => Math.random() - 0.5);
+            const males = shuffle(SISWA_DATA.filter(s => s.gender === 'L'));
+            const females = shuffle(SISWA_DATA.filter(s => s.gender === 'P'));
+
+            if (isManual) {
+                const tL = parseInt(document.getElementById('manualL').value) || 0;
+                const tP = parseInt(document.getElementById('manualP').value) || 0;
+                let mI = 0, fI = 0;
+                while (mI < males.length || fI < females.length) {
+                    let cur = [];
+                    for(let i=0; i<tL && mI<males.length; i++) cur.push(males[mI++]);
+                    for(let i=0; i<tP && fI<females.length; i++) cur.push(females[fI++]);
+                    if(cur.length > 0) groups.push(cur);
+                }
+            } else {
+                const n = parseInt(document.getElementById('groupRange').value);
+                const bal = document.getElementById('balanceToggle').checked;
+                groups = Array.from({length: n}, () => []);
+                if (bal) {
+                    males.forEach((s, i) => groups[i % n].push(s));
+                    females.forEach((s, i) => groups[(i + (males.length % n)) % n].push(s));
+                } else {
+                    shuffle([...SISWA_DATA]).forEach((s, i) => groups[i % n].push(s));
+                }
+            }
+            lastGeneratedGroups = groups;
+            if (anim) startGachaShow(groups);
+            else renderFinalResults(groups);
+        }
+
+        // Gacha Presentation Logic
+        function startGachaShow(groups) {
+            document.getElementById('gacha-overlay').classList.add('active');
+            currentShowIdx = 0;
+            isTransitioning = false;
+            showNextGroup(groups);
+        }
+
+        async function showNextGroup(groups) {
+            if (currentShowIdx >= groups.length) { finishShow(); return; }
+            if (isTransitioning) return;
+            isTransitioning = true;
+
+            const group = groups[currentShowIdx];
+            const membersEl = document.getElementById('show-members');
+            document.getElementById('show-group-name').innerText = `KELOMPOK ${currentShowIdx + 1}`;
+            membersEl.innerHTML = '';
+            
+            for (let i = 0; i < group.length; i++) {
+                if (!document.getElementById('gacha-overlay').classList.contains('active')) return;
+                await new Promise(r => setTimeout(r, 450));
+                const p = document.createElement('p');
+                p.className = "name-pop text-lg font-bold";
+                p.innerHTML = `<span class="text-white/20 mr-2">#${group[i].id}</span> ${group[i].name}`;
+                membersEl.appendChild(p);
+            }
+
+            currentShowIdx++;
+            isTransitioning = false;
+            
+            let sLeft = 5;
+            const label = document.getElementById('auto-next-label');
+            label.innerText = `Lanjut otomatis dalam ${sLeft}s...`;
+            
+            clearInterval(nextTimeout);
+            nextTimeout = setInterval(() => {
+                sLeft--;
+                label.innerText = `Lanjut otomatis dalam ${sLeft}s...`;
+                if (sLeft <= 0) { clearInterval(nextTimeout); showNextGroup(groups); }
+            }, 1000);
+        }
+
+        function safeSkipGroup() {
+            if (isTransitioning) return;
+            clearInterval(nextTimeout);
+            showNextGroup(lastGeneratedGroups);
+        }
+
+        function finishShow() { 
+            document.getElementById('gacha-overlay').classList.remove('active'); 
+            clearInterval(nextTimeout);
+            renderFinalResults(lastGeneratedGroups); 
+        }
+
+        // Copy Feature
+        function copyToClipboard(text) {
+            const el = document.createElement('textarea');
+            el.value = text;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            
+            const toast = document.getElementById('toast');
+            toast.style.opacity = '1';
+            setTimeout(() => toast.style.opacity = '0', 2000);
+        }
+
+        function copySingleGroup(idx) {
+            const group = lastGeneratedGroups[idx];
+            let text = `*KELOMPOK ${idx + 1} - INSIGHTFUL XI 10*\n\n`;
+            group.sort((a,b) => a.id - b.id).forEach(s => {
+                text += `${s.id}. ${s.name} (${s.gender})\n`;
+            });
+            copyToClipboard(text);
+        }
+
+        function copyAllGroups() {
+            let text = `*DAFTAR KELOMPOK INSIGHTFUL XI 10*\n\n`;
+            lastGeneratedGroups.forEach((m, i) => {
+                text += `*KELOMPOK ${i + 1}*\n`;
+                m.sort((a,b) => a.id - b.id).forEach(s => {
+                    text += `- ${s.name} (${s.gender})\n`;
+                });
+                text += `\n`;
+            });
+            copyToClipboard(text);
+        }
+
+        function filterGachaResults() {
+            const query = document.getElementById('gachaSearch').value.toLowerCase();
+            renderFinalResults(lastGeneratedGroups, query);
+        }
+
+        function renderFinalResults(groups, query = "") {
+            const area = document.getElementById('resultsArea');
+            document.getElementById('gacha-search-container').classList.remove('hidden');
+            area.innerHTML = '';
+            groups.forEach((m, i) => {
+                if (query !== "" && !m.some(s => s.name.toLowerCase().includes(query))) return;
                 const card = document.createElement('div');
-                card.className = "bg-white p-5 rounded-[2rem] border border-slate-100 shadow-sm animate-fadeIn";
-                card.innerHTML = `<div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-50"><span class="text-[10px] font-bold text-indigo-500 uppercase">Kelompok ${i+1}</span><span class="text-[9px] font-bold text-slate-300">${m.length} Orang</span></div>
-                <div class="space-y-2">${m.sort((a,b)=>a.id-b.id).map(s => `<div class="flex items-center gap-3 p-2 bg-slate-50 rounded-xl"><span class="text-[10px] text-slate-300 w-4">#${s.id}</span><span class="text-xs font-bold text-slate-700 flex-1">${s.name}</span><i class="fas ${s.gender==='L'?'fa-mars text-blue-300':'fa-venus text-pink-300'} text-[10px]"></i></div>`).join('')}</div>`;
+                card.className = "bg-white p-5 rounded-[2.5rem] border border-slate-100 shadow-sm animate-fadeIn text-left relative";
+                card.innerHTML = `
+                    <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-50">
+                        <span class="text-[10px] font-bold text-indigo-500 uppercase tracking-widest font-black">Kelompok ${i+1}</span>
+                        <button onclick="copySingleGroup(${i})" class="text-[9px] bg-slate-50 px-3 py-1.5 rounded-xl font-bold text-slate-400 hover:text-emerald-500 transition-all flex items-center gap-1">
+                            <i class="fas fa-copy"></i> SALIN
+                        </button>
+                    </div>
+                    <div class="space-y-2">
+                        ${m.sort((a,b)=>a.id-b.id).map(s => `
+                            <div class="flex items-center gap-3 p-2 bg-slate-50 rounded-2xl">
+                                <span class="text-[10px] text-slate-300 w-4 font-bold">#${s.id}</span>
+                                <span class="text-xs font-bold text-slate-700 flex-1">${s.name}</span>
+                                <i class="fas ${s.gender==='L'?'fa-mars text-blue-300':'fa-venus text-pink-300'} text-[10px]"></i>
+                            </div>
+                        `).join('')}
+                    </div>`;
                 area.appendChild(card);
             });
         }
 
+        function renderStudentList(data) {
+            const list = document.getElementById('student-list');
+            list.innerHTML = data.map(s => `
+                <div class="flex items-center gap-4 p-4">
+                    <div class="w-10 h-10 rounded-2xl bg-slate-50 flex items-center justify-center font-bold text-slate-400 text-xs">${s.id}</div>
+                    <div class="flex-1">
+                        <p class="text-sm font-bold text-slate-700 leading-none mb-1">${s.name}</p>
+                        <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">${s.gender==='L'?'Laki-laki':'Perempuan'}</p>
+                    </div>
+                    <i class="fas ${s.gender==='L'?'fa-mars text-blue-200':'fa-venus text-pink-200'}"></i>
+                </div>`).join('');
+        }
+
+        function updateRangeText(v) { document.getElementById('groupValue').innerText = v; }
+
         window.onload = () => {
             setInterval(updateClock, 1000);
             updateClock();
+            renderStudentList(SISWA_DATA);
+            
+            // Render Stats
+            const males = SISWA_DATA.filter(s => s.gender === 'L').length;
+            const females = SISWA_DATA.filter(s => s.gender === 'P').length;
+            document.getElementById('stat-male').innerText = males;
+            document.getElementById('stat-female').innerText = females;
 
-            // Render Schedule
             const wita = getWitaTime();
-            const curIdx = wita.getDay();
             const schedCont = document.getElementById('schedule-container');
             Object.keys(JADWAL_DATA).forEach(idx => {
                 const d = JADWAL_DATA[idx];
-                const active = parseInt(idx) === curIdx;
+                const active = parseInt(idx) === wita.getDay();
                 const div = document.createElement('div');
-                div.className = `p-5 rounded-[2rem] border ${active?'bg-white border-indigo-400 ring-2 ring-indigo-500/10':'bg-white border-slate-100'}`;
-                div.innerHTML = `<div class="flex justify-between items-center mb-3"><span class="text-[10px] font-extrabold ${active?'text-indigo-600':'text-slate-400'}">${d.name}</span>${active?'<span class="text-[8px] bg-indigo-600 text-white px-2 py-0.5 rounded-full font-bold">HARI INI</span>':''}</div>
-                ${d.lessons.map(l => `<div class="flex items-center gap-3 py-2 border-b border-slate-50 last:border-0 text-sm font-bold text-slate-600"><div class="w-1.5 h-1.5 rounded-full bg-indigo-500"></div>${l}</div>`).join('')}`;
+                div.className = `p-6 rounded-[2.5rem] border text-left ${active?'bg-white border-indigo-400 ring-4 ring-indigo-500/5 shadow-xl shadow-indigo-100/30':'bg-white border-slate-100 shadow-sm'}`;
+                div.innerHTML = `<div class="flex justify-between items-center mb-4"><span class="text-[10px] font-black tracking-[0.2em] ${active?'text-indigo-600':'text-slate-400'}">${d.name}</span>${active?'<span class="text-[8px] bg-indigo-600 text-white px-2 py-0.5 rounded-full font-bold">HARI INI</span>':''}</div>
+                ${d.lessons.map(l => `<div class="flex items-center gap-3 py-2 border-b border-slate-50 last:border-0 text-sm font-bold text-slate-600"><div class="w-2 h-2 rounded-full bg-indigo-500 shadow-sm shadow-indigo-200"></div>${l}</div>`).join('')}`;
                 schedCont.appendChild(div);
-            });
-
-            // Render Students
-            const studentList = document.getElementById('student-list');
-            SISWA_DATA.forEach(s => {
-                const div = document.createElement('div');
-                div.className = 'flex items-center gap-4 p-4';
-                div.innerHTML = `<div class="w-10 h-10 rounded-2xl bg-slate-50 flex items-center justify-center font-bold text-slate-400 text-xs">${s.id}</div><div class="flex-1"><p class="text-sm font-bold text-slate-700 leading-none mb-1">${s.name}</p><p class="text-[9px] font-bold text-slate-400 uppercase">${s.gender==='L'?'Laki-laki':'Perempuan'}</p></div><i class="fas ${s.gender==='L'?'fa-mars text-blue-200':'fa-venus text-pink-200'}"></i>`;
-                studentList.appendChild(div);
             });
         };
     </script>
